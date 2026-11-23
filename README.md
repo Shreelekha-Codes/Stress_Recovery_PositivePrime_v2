@@ -1,64 +1,348 @@
-# Stress Recovery, Positive Prime: version 2 (make changes to recievers to change data dump)
+# Stress & Recovery: online version, Positive Prime images only (own subdomain), v2
 
-The same experiment as `stress_recovery_Positive Prime`, with one change:
-**participant data is saved in a private GitHub repo** through a Cloudflare
-Worker, instead of Power Automate / Azure.
+A browser-based, single-session version of the `stress-recovery-exp-with-stroop`
+lab protocol. **This copy is the Positive Prime version**: it is the same
+experiment as `../stress_recovery_prolific/`, except that
 
-**The experiment code itself is unchanged.** This folder only holds the new
-receiver. Copy everything else from the original folder.
+1. every participant sees **Positive Prime images only** (no positive /
+   negative / neutral conditions);
+2. the first page starts with a **thank-you for the participant's time**
+   ("Your time is precious…", `WELCOME_HTML` in [js/texts.js](js/texts.js));
+3. it is **hosted on our own subdomain, not on Prolific**: no Prolific IDs,
+   no completion code, no "Return to Prolific" at the end (see
+   "Hosting on our own subdomain" below).
 
-## What is in this folder
+Participants open a link on their own laptop or desktop and finish in about
+35–40 minutes. **Each participant's data is saved as one JSON file** (every
+trial, rating, image, event and browser-integrity record) to Microsoft storage
+(OneDrive / SharePoint via Power Automate, or Azure Blob Storage). At the end
+they see the debrief and a thank-you, and can close the window.
+
+**Question:** does an acute stressor (MIST) change attention on a colour–word
+Stroop task, and does viewing Positive Prime images afterwards change recovery
+of performance and self-reported stress?
 
 ```
-stress_recovery_PositivePrime2/
-├── README.md                          this file
-└── receivers/
-    └── cloudflare_github/
-        ├── README.md                  step-by-step setup  ← start here
-        ├── worker.js                  the receiver (paste into Cloudflare)
-        ├── test_upload.mjs            checks the receiver once it is deployed
-        └── wrangler.toml              only for command-line deployment
+Welcome + Consent → Demographics → Setup (sound check, full screen) → "Before you start" (average-performance rule)
+  → Stroop      (baseline; instructions + practice)           ~4 min
+  → VAS         (pre_mist)                                     ~20 s
+  → MIST baseline (practice, self-paced, nothing at stake)     ~2 min   → sets the MIST time limit
+  → MIST stressor (timed, performance bar, white noise)        ~4 min
+  → VAS         (post_mist)
+  → Stroop      (post_stress)                                  ~3 min
+  → VAS         (pre_images)
+  → Images      (120 Positive Prime images × 2.5 s)            5 min
+  → Blank screen (rest)                                         1 min
+  → VAS         (post_recovery) + "How did the images make you feel?"
+  → Stroop      (post_recovery)                                ~3 min
+→ Feedback → Upload → Debrief + thank-you
 ```
 
-## Putting the full study together
+Image condition: `positive_prime` only (everyone).
 
-1. Copy these from `stress_recovery_Positive Prime` into this folder,
-   keeping the structure:
+---
 
-   | Copy | Needed for |
-   |---|---|
-   | `index.html`, `css/`, `js/`, `images/` | the study itself (the website) |
-   | `debug.html` | testing (don't publish it if you don't want it public) |
-   | `analysis/`, `docs/`, `tools/` | analysis, data format, image manifest tool |
-   | `receivers/README.md`, `receivers/local_test_server.js` | the upload protocol, local piloting |
+## Where to change what
 
-   Don't overwrite `receivers/cloudflare_github/`. You don't need
-   `receivers/azure_function/` or `legacy/`.
+| I want to change… | Edit | Look for |
+|---|---|---|
+| **Any instruction or text participants read** | [js/texts.js](js/texts.js) | the list at the top says which text appears where |
+| the "your time is precious" thank-you at the top of the first page | [js/texts.js](js/texts.js) | `WELCOME_HTML` |
+| the first-page information sheet / consent text | [js/texts.js](js/texts.js) | `INFO_HTML` (**EDIT ME**) |
+| the "average range to be selected" rule at the start | [js/texts.js](js/texts.js) | `TASK_INTRO` (task screen) and `INFO_HTML` ("Please note") |
+| the MIST practice ("nothing at stake") wording | [js/texts.js](js/texts.js) | `MIST_BASELINE.INTRO` |
+| the MIST "this one counts / scaled / reward" wording | [js/texts.js](js/texts.js) | `MIST.INTRO` and `MIST.BAR_INSTRUCTIONS` |
+| Stroop instructions, key names, reminder line | [js/texts.js](js/texts.js) | `STROOP.*` |
+| the debrief (must reveal the deception) | [js/texts.js](js/texts.js) | `DEBRIEF_HTML` (**EDIT ME**) |
+| the closing thank-you under the debrief | [js/forms.js](js/forms.js) | `finishBox()` |
+| demographic or feedback **questions** | [js/forms.js](js/forms.js) | `demographics()` / `feedback()` (**EDIT HERE**) |
+| VAS questions | [js/vas.js](js/vas.js) | `QUESTIONS` (**EDIT HERE**) |
+| **the order of the experiment** (add/remove/repeat steps) | [js/config.js](js/config.js) | `FLOW` |
+| upload address, contact | [js/config.js](js/config.js) | `DATA.UPLOAD_URL`, `RESEARCHER_CONTACT` (**EDIT ME**) |
+| Stroop keys, trial counts, timings | [js/config.js](js/config.js) | `STROOP` |
+| MIST baseline length / calibration rule | [js/config.js](js/config.js) | `MIST_BASELINE` |
+| MIST stressor settings | [js/config.js](js/config.js) | `MIST` |
+| the image set, number/duration of images | [js/config.js](js/config.js) | `IMAGES` (and see "Images" below) |
+| rest length, blank vs fixation cross | [js/config.js](js/config.js) | `REST` |
+| how short `?quick=1` runs are | [js/config.js](js/config.js) | `applyQuickMode` at the end |
+| analysis thresholds (exclusions etc.) | [analysis/analyze.py](analysis/analyze.py) | `# ── EDIT HERE ──` |
 
-2. Set up the receiver: follow `receivers/cloudflare_github/README.md`
-   (private data repo → GitHub token → Cloudflare Worker → test).
+The other files in `js/` are the engine; you should not need to touch them.
+Each one starts with a comment saying what it does and where its settings are.
 
-3. Make the **one** change in `js/config.js`: put the Worker's address in
-   `UPLOAD_URL`.
+## Debugging: test any part on its own
 
-   ```js
-   DATA: {
-     UPLOAD_URL: "https://stress-recovery-upload.<your-subdomain>.workers.dev",
-     UPLOAD_PROGRESS: true,   // false = no progress files (see the receiver README, "Limits")
-     ...
+Open **[debug.html](debug.html)** (double-click it, or via the local server below).
+
+- **Quick tests**: one click each: forms only, the "before you start"
+  screen, Stroop first run (with practice), Stroop later run, MIST baseline,
+  MIST baseline + MIST, MIST only, all VAS, images + blank, "from the stressor
+  on", "from the images on", the whole study.
+- **Custom**: tick any steps of `CONFIG.FLOW` and run just those.
+- **Options**: quick mode, image condition (only Positive Prime here), Stroop practice
+  on/off, upload on/off (and to which address), participant code.
+- **Image sets**: a table of the image set (number of images, sizes, how
+  many are full-HD 16:9) and a button that **loads every image of the set and
+  lists any that fail**, with a random sample of thumbnails.
+- **As a participant sees it**: the real flow (not debug mode), quick or full,
+  as a pilot run (`pilot=1`).
+
+In a debug run: a label in the top-left corner shows the current step,
+**F2 skips the rest of the current step**, nothing is uploaded unless you tick
+"Upload", and the end screen shows the summary and the whole data file (with a
+Download button). In the browser console (F12): `Debug.snapshot()`,
+`Debug.download()`, `Debug.skip()`.
+
+The same works by URL, e.g.
+`index.html?debug=1&quick=1&only=mist_baseline,mist` or
+`index.html?debug=1&from=images`
+(all options are listed at the top of [js/debug.js](js/debug.js)). Debug options
+only work together with `debug=1`. `quick=1` and `skipcheck=1` also work without it,
+but only in **pilot links** (`pilot=1`), so participants can't shorten the
+study by editing the address. Every pilot or debug run is marked
+`participant.test_run = 1`, and `analyze.py` leaves those out unless you add
+`--include-test`.
+
+### Local test server (recommended for piloting)
+
+```bash
+node receivers/local_test_server.js
+```
+Then open http://localhost:8787/debug.html. It serves the study like your web
+server does **and** acts as a data receiver: tick "Upload" and use
+`http://localhost:8787/upload`. Files appear in
+`receivers/received/complete|progress|quit/`. Needs Node.js only.
+
+## Data: one JSON file per participant
+
+Full description: **[docs/DATA_FORMAT.md](docs/DATA_FORMAT.md)**. In short:
+
+- Each file holds: `participant` (IDs, image condition, Stroop key mapping),
+  `session` (device, timings, steps run), `consent`, `demographics`,
+  `mist_calibration`, `integrity`, `summary`, `feedback`, and the tables
+  `data.stroop_trials`, `data.mist_trials`, `data.vas`, `data.image_trials`,
+  `data.events`. The top-level `study` field is `stress_recovery_positive_prime`,
+  so these files can't be mixed up with the Prolific version's.
+- The browser uploads to a receiver you set up once (see
+  **[receivers/README.md](receivers/README.md)**):
+  **Power Automate** (HTTP request → create file in OneDrive / SharePoint; needs a
+  Premium licence for the HTTP trigger) or an **Azure Function** (→ Blob Storage;
+  works with Azure for Students). Paste its URL into `DATA.UPLOAD_URL` in
+  [js/config.js](js/config.js).
+- Every upload is a **new file**, so nothing is ever overwritten:
+  - `complete/<pid>__<load>.json`: **the participant's file** (end of study);
+  - `progress/…__p<nn>_<step>.json`: a full snapshot after every step (keeps
+    the data of people who drop out; can be deleted later);
+  - `quit/…__quit_<n>.json`: a small snapshot sent if the page is closed early.
+- With no `DATA.UPLOAD_URL` (piloting) or if the upload fails, the last page
+  offers the same file as a **download**, and participants are asked to send it.
+- A copy is also kept in the participant's browser (localStorage key
+  `stress_recovery_positive_prime_backup`).
+
+## Browser integrity: full screen, tab switches, focus
+
+All of this is **recorded for every participant**, whatever the settings:
+
+| What | How it shows up in the file |
+|---|---|
+| leaving full screen (Esc, or switching apps on some systems) | `integrity.fullscreen_exit_count`, `time_outside_fullscreen_s` |
+| switching tab / minimising the window | `integrity.tab_hidden_count`, `time_hidden_s` |
+| the window losing focus (Alt+Tab, clicking another app or screen) | `integrity.window_blur_count`, `time_blurred_s` |
+| being asked to go back to full screen | `integrity.fullscreen_return_prompts` (and `fullscreen_declined` if the browser refused) |
+| per step (e.g. how many tab switches during `mist`) | `integrity.by_step.<step>.*` |
+| each incident with start, end and duration | `integrity.incidents[]` |
+| per trial | `focus_lost` = 1 if any of the above happened during that trial; `fullscreen` = 1 if in full screen at its end |
+| every change with a timestamp | `data.events`, stream `Browser` |
+
+The participant is also **asked to go back to full screen** before every
+VAS and instruction screen, and between Stroop and MIST trials
+(`INTEGRITY.REQUIRE_FULLSCREEN_BETWEEN_TRIALS`); the image block is never
+paused, only recorded. The study's own exit from full screen before the
+feedback form is not counted. The participant summary carries the totals, and
+`analysis/analyze.py` writes `integrity.csv` and flags heavy cases.
+
+Verified in automated tests (headless Chrome): a full-screen exit during the
+Stroop, a hidden tab + lost focus during the MIST, and a real second tab
+opened during the images were all recorded with their step and duration, and
+the affected trials were flagged.
+
+## The tasks
+
+### Stroop (2 keys, colour–word match)
+A colour word (RED, GREEN, BLUE, YELLOW) appears in a coloured ink. **← LEFT
+arrow = the ink colour matches the word, → RIGHT arrow = it doesn't** (set in
+`STROOP.KEYS`; `COUNTERBALANCE_KEYS: true` swaps them for a random half).
+Congruent (RED in red) = match; incongruent (RED in blue) = mismatch.
+
+| Part | Trials | ≈ Time |
+|---|---|---|
+| Practice (first Stroop step only, with Correct / Incorrect / Too slow) | 12 (half congruent) | 30 s |
+| Each test run | 36 congruent + 36 incongruent = 72 | 3 min |
+
+Each colour word appears 9× in its own ink and 3× in each other ink; each ink
+appears 18×. Order: same ink ≤ 2 in a row, same answer ≤ 3 in a row, never the
+same word twice in a row. Trial: blank 500 ms → fixation 500 ms → word until a
+key or 2000 ms → fixation 500 ms. Measures: RT and accuracy, **Stroop
+interference** = RT incongruent − congruent (and accuracy congruent − incongruent).
+
+### MIST baseline (calibration) and MIST stressor
+- **Baseline** (`mist_baseline`), the classic MIST training phase (Dedovic et
+  al., 2005): 15 problems at the same difficulty as the stressor, **self-paced,
+  no countdown, no performance bar, no noise**, presented as a practice block
+  where nothing is at stake. The participant's **mean time on correct answers
+  × 0.9** ("10 % less than their average") becomes the stressor's starting
+  time limit, kept within 2.5–7 s. With fewer than 3 correct answers the
+  default 5 s is used (`mist_calibration.source = "default"`).
+- **Stressor** (`mist`): "this one counts" instructions (average range,
+  scaled score, reward), the performance-bar screen, then 35 timed problems
+  with countdown, performance bar and white noise; 3 correct in a row → 10 %
+  less time, 3 wrong/too slow in a row → 10 % more (within 2.5–7 s).
+- Answers: number keys 0–9 (shown on the dial), ENTER submits, BACKSPACE clears.
+
+### VAS
+Stressed, tense, calm (0–100; calm reverse-scored); composite = mean(stressed,
+tense, 100 − calm). At `post_recovery` also "How did the images make you feel?"
+(0 = positive, 50 = neutral, 100 = negative; not part of the composite).
+
+### Images (Positive Prime only)
+- Folder: `images/positive_prime/` (918 images in two sizes, `1280/` and
+  `1920/`; the right size is chosen per screen; `exclude.txt` lists 2
+  duplicates that are never shown). The positive / negative / neutral sets of
+  the Prolific version are **not** in this copy.
+- Everyone gets the `positive_prime` condition (`IMAGES.ASSIGN_FROM` has only
+  that one).
+- Each participant sees a fresh random 120 images of the set (2.5 s each,
+  no gap = 5 min); full-HD 16:9 images first.
+- **To change the images:**
+  1. put the images in `images/positive_prime/1280/` + `1920/` (same file
+     names in both); list files to never show in
+     `images/positive_prime/exclude.txt`;
+  2. run **`tools/build_image_manifest.bat`** (or
+     `node tools/build_image_manifest.js`). It rewrites
+     `js/image_manifest.js` and warns about problems (missing sizes, too few
+     images…);
+  3. open debug.html → "Image sets" → load every image, then run "Images + blank".
+
+## Hosting on our own subdomain (not Prolific)
+
+1. **Study URL** for participants:
    ```
+   https://<your-subdomain>/
+   ```
+   Each participant gets a random participant code (`P…`), shown in the page
+   corner and at the end. If you give people their own codes, use
+   `https://<your-subdomain>/?pid=<code>` instead (then a second attempt by the
+   same code in the same browser is saved as `<code>(2)`).
+2. **Pilot / test runs:** add `?pilot=1` (e.g.
+   `https://<your-subdomain>/?pilot=1&quick=1`). Pilot runs are marked
+   `participant.test_run = 1` and left out of the analysis unless
+   `--include-test`. Only pilot (or debug) links can use `quick=1` and
+   `skipcheck=1`.
+3. **Device:** desktop / laptop only (phones and tablets are turned away).
+   Estimated time: about 35–40 minutes.
+4. **Before going live, set `DATA.UPLOAD_URL` and `RESEARCHER_CONTACT`** in
+   [js/config.js](js/config.js). The study opens either way, but without an
+   upload address the data are only offered as a download on the last page.
+5. **CORS:** if you use the Azure Function receiver, add your subdomain
+   (e.g. `https://study.example.org`) to its allowed origins
+   ([receivers/README.md](receivers/README.md), B5); otherwise uploads from
+   your subdomain are reported as failed.
+6. **Deception and payment:** the instructions say the score decides whether
+   participants "qualify for the monetary reward". Make sure your ethics
+   approval covers this, and that the debrief (`DEBRIEF_HTML`) says what
+   everyone actually receives (it currently says everyone receives the full
+   payment, including the reward), and that you give it to everyone.
 
-   While you're in `config.js`, check `RESEARCHER_CONTACT`. It is shown to
-   participants if an upload fails, so it should include an email address.
+## Put it online (your web server)
 
-4. Publish the study (only the website files: `index.html`, `css/`, `js/`,
-   `images/`) and run a pilot with `?pilot=1&quick=1`.
+Upload `index.html`, `debug.html`, `css/`, `js/` and `images/` to the web
+root of your subdomain (or to a folder on it), keeping the folder structure.
+Use HTTPS. File names are case-sensitive on most web servers. `images/` is
+about 440 MB in about 1,840 files; each participant downloads only their 120
+images. `analysis/`, `receivers/`, `tools/`, `docs/`, `legacy/` are not needed
+on the server (harmless to include, but there is no need to publish them).
 
-## What stays the same
+## Pilot checklist
 
-- The study flow, tasks, texts, timings and image conditions.
-- The data file format (`docs/DATA_FORMAT.md`) and the folders
-  `complete/`, `progress/`, `quit/`.
-- If an upload fails, participants still get the **Download data file**
-  button at the end.
-- The analysis: point `analysis/analyze.py` at the cloned data repo.
+- [ ] Edit `INFO_HTML` and `DEBRIEF_HTML` in [js/texts.js](js/texts.js) to match your ethics approval (and check `WELCOME_HTML`).
+- [ ] Set `RESEARCHER_CONTACT` and `DATA.UPLOAD_URL` in [js/config.js](js/config.js).
+- [ ] Set up the receiver ([receivers/README.md](receivers/README.md)) and send one test.
+- [ ] debug.html → Image sets → load every image of the Positive Prime set.
+- [ ] One full-length run (debug.html → "Real flow, full length"); check `session.duration_min`.
+- [ ] Check the white noise is audible during the MIST stressor (and absent in the practice).
+- [ ] Check files arrive in `complete/`, `progress/` and (close a run early) `quit/`.
+- [ ] Run `analysis/analyze.py` on the pilot files (add `--include-test`, and `--include-quick` for quick runs: pilot runs are marked `test_run = 1`).
+
+## Analysis
+
+`analysis/analyze.py` reads a folder of participant files (e.g. the synced
+`complete/` folder, or all three folders with `--include-incomplete`) and
+recomputes everything from the trial tables. See the docstring at the top of
+the script for options and outputs. With a single image condition, the
+between-condition tests simply report that they need ≥ 2 conditions; the
+within-person stress / recovery effects are computed as before. Python via
+`uv`, nothing to install:
+
+```bash
+cd analysis
+uv run --python 3.12 --with pandas --with numpy --with scipy --with matplotlib python analyze.py <folder with the JSON files> --plots
+```
+
+## Files
+
+```
+index.html               the study
+debug.html               debug launcher (test parts, check the image set)
+css/style.css            layout
+js/config.js             ← settings: upload URL, contact, FLOW (order), tasks, image set
+js/texts.js              ← every text participants read (incl. WELCOME_HTML)
+js/forms.js              welcome + consent, demographics, setup, feedback, debrief  (questions: EDIT HERE)
+js/stroop.js             2-key colour–word match Stroop
+js/mist.js               MIST baseline (calibration) + MIST stressor
+js/mist_bank.js          verified problems per level (from question_bank.json)
+js/images.js             image intervention, condition assignment
+js/image_manifest.js     GENERATED list of image files (tools/build_image_manifest.js)
+js/vas.js                VAS + image question
+js/summary.js            per-participant summary (inside the data file)
+js/core.js               timing, keyboard, full screen, integrity tracking
+js/data.js               the participant JSON file, uploads, local backup, download
+js/debug.js              debug mode (?debug=1)
+js/main.js               runs CONFIG.FLOW
+images/positive_prime/   the Positive Prime images (1280/ + 1920/, exclude.txt)
+tools/build_image_manifest.js / .bat   rebuild js/image_manifest.js after changing images
+receivers/README.md      setting up the Microsoft receiver (Power Automate / Azure Function)
+receivers/azure_function/            Azure Function receiver (Node.js)
+receivers/local_test_server.js       local server + receiver for piloting
+docs/DATA_FORMAT.md      the data file, field by field
+analysis/analyze.py      analysis of the participant files (+ make_test_data.py)
+legacy/                  the v1 Google-Sheets receiver (not used)
+```
+
+This folder was copied from `../stress_recovery_prolific/` (the Prolific
+version with four image conditions), which is unchanged. The earlier v1.1
+(Google Sheet + emotional Stroop) is backed up in
+`../stress_recovery_prolific_BACKUP_v1.1_code_2026-11-18/`.
+
+## Differences from the lab protocol (for your methods section)
+
+| | Lab (`stress-recovery-exp-with-stroop`) | Online v2, Positive Prime |
+|---|---|---|
+| Sessions | MIST staircase in session 1, then one session per image condition | 1 session |
+| Conditions | Positive, negative, neutral (within-subject) | Positive Prime only (everyone) |
+| Image set | Fixed-seed set per condition | A fresh random 120 per person from the Positive Prime folder |
+| Cognitive task | Emotional Stroop (4 keys) | Colour–word **match** Stroop, congruent/incongruent only, 2 keys |
+| MIST calibration | Level staircase (levels 1–5) + time limit from RTs | Fixed level 4; self-paced baseline block, limit = 0.9 × mean correct RT (Dedovic et al., 2005) |
+| Flow | Blank → VAS → MIST → VAS → Task → Images → Blank (5 min) → VAS → Task | Stroop → VAS → MIST baseline → MIST → VAS → Stroop → VAS → Images → Blank (1 min) → VAS → Stroop |
+| Recording | EEG + LSL markers | Behaviour only; markers in `data.events` |
+| Setting | Experimenter present | Alone at home, via our own website; weaker stressor expected |
+
+## Privacy notes
+
+- No names or emails are collected. People are identified by a random
+  participant code (or the `?pid=` code you gave them); if you can link a
+  `?pid=` code to a person, treat the data folder as personal data.
+- The demographics include psychoactive medication (and an optional free-text
+  reason): sensitive health data. Make sure your ethics approval and
+  data-management plan cover it, and restrict access to the storage folder.
+- The receiver URL is write-only but public: don't post it; the participant
+  link is enough.
