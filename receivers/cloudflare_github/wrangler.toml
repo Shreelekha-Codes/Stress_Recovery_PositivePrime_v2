@@ -1,0 +1,19 @@
+# Only needed if you deploy from the command line with Wrangler
+# (npx wrangler deploy). If you set the Worker up in the Cloudflare
+# dashboard (README, steps 3-4), you can ignore this file.
+#
+# The token is NOT set here. Add it as a secret:
+#   npx wrangler secret put GITHUB_TOKEN
+
+name = "stress-recovery-upload"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+GITHUB_OWNER = "EDIT_ME"            # user or organisation that owns the data repo
+GITHUB_REPO = "EDIT_ME"             # the PRIVATE data repo (not the study site's repo)
+# GITHUB_BRANCH = "main"            # default: the repo's default branch
+# DATA_PATH = "data"                # default: repo root
+# SAVE_FOLDERS = "complete,quit"    # default: "complete,progress,quit"
+# ALLOWED_ORIGINS = "https://arc-positive-prime.github.io"
+# STUDY = "stress_recovery_positive_prime"
