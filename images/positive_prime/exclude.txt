@@ -1,0 +1,4 @@
+# Files listed here are NEVER shown (one file name per line; lines starting with # are ignored).
+# 277.jpg and 678.jpg are duplicate pictures of other files in this set.
+277.jpg
+678.jpg
