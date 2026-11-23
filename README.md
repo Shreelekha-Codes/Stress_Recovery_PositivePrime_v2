@@ -1,4 +1,4 @@
-# Stress Recovery, Positive Prime: version 2 (data to a private GitHub repo)
+# Stress Recovery, Positive Prime: version 2 (make changes to recievers to change data dump)
 
 The same experiment as `stress_recovery_Positive Prime`, with one change:
 **participant data is saved in a private GitHub repo** through a Cloudflare
