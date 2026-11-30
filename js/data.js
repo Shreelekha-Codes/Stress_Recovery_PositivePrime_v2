@@ -3,7 +3,7 @@
  * (format: docs/DATA_FORMAT.md), plus its upload and local backup.
  *
  *   Data.set(section, obj)     store a form / info section (demographics, …)
- *   Data.stream(table, row)    add a trial row (stroop_trials, mist_trials, vas, image_trials)
+ *   Data.stream(table, row)    add a trial row (stroop_trials, mist_trials, vas, image_trials, attention_checks)
  *   Data.checkpoint(step)      after every step: local backup + (optional) upload of a
  *                              full snapshot to  progress/<pid>__<load>__p<seq>_<step>.json
  *   Data.finish()              at the end: upload the complete file to
@@ -25,7 +25,7 @@
   const LS_PREFIX = "stress_recovery_positive_prime_backup__";   // + <pid>__<page_load_id>; newest MAX_BACKUPS kept
   const MAX_BACKUPS = 3;
   const KEEPALIVE_BUDGET = 60000;   // bytes; browsers cap keepalive bodies at ~64 KB
-  const TABLES = ["stroop_trials", "mist_trials", "vas", "image_trials"];
+  const TABLES = ["stroop_trials", "mist_trials", "vas", "image_trials", "attention_checks"];
   const SECTIONS = ["participant", "session", "consent", "demographics", "mist_calibration", "feedback"];
 
   const safe = (s) => String(s || "").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 60) || "unknown";
@@ -183,7 +183,7 @@
       const snap = this.snapshot(this.finished ? "complete" : "quit", "quit", this.lastStep, { noEvents: true });
       snap.partial = 1;                     // no event log; tables may be dropped (see dropped_tables)
       snap.dropped_tables = [];
-      const dropOrder = ["image_trials", "mist_trials", "stroop_trials", "vas"];
+      const dropOrder = ["image_trials", "mist_trials", "stroop_trials", "attention_checks", "vas"];
       let body = JSON.stringify(snap);
       const dropped = [];
       while (new TextEncoder().encode(body).length > KEEPALIVE_BUDGET && dropOrder.length) {

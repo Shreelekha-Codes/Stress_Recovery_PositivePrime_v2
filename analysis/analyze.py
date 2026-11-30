@@ -6,9 +6,10 @@ performance come back after the images? Everyone sees Positive Prime images
 simply report that they need >= 2 conditions.
 
 Design (one sequence for everyone; image_condition varies between people):
-  Stroop (baseline) -> VAS (pre_mist) -> MIST baseline (self-paced practice block;
+  VAS (baseline) -> Stroop (baseline) -> VAS (pre_mist) -> MIST baseline (self-paced practice block;
   calibrates the time limit) -> MIST stressor -> VAS (post_mist) ->
-  Stroop (post_stress) -> VAS (pre_images) -> 120 images x 2.5 s from ONE condition
+  Stroop (post_stress) -> VAS (pre_images) -> 120 images x 1.5 s (attention check
+  every 10 images: data.attention_checks -> attention_* columns, flag failed_attention) from ONE condition
   (positive_prime in this version - taken from the data) ->
   blank screen 1 min -> VAS (post_recovery) + image_feeling -> Stroop (post_recovery)
   -> feedback
@@ -64,7 +65,8 @@ Steps
      stroop_interference_acc. Same rules as js/summary.js; the recomputed values are
      compared with the browser's `summary` object (mismatches -> summary_check.csv).
   2. Manipulation check: VAS stress composite = mean(stressed, tense, 100 - calm) at
-     pre_mist, post_mist, pre_images, post_recovery; changes stress (pre_mist ->
+     baseline, pre_mist, post_mist, pre_images, post_recovery; changes first_task
+     (baseline -> pre_mist), stress (pre_mist ->
      post_mist), task (post_mist -> pre_images), recovery (pre_images ->
      post_recovery), net (pre_mist -> post_recovery); image_feeling (0 = positive,
      50 = neutral, 100 = negative) vs 50.
@@ -180,6 +182,8 @@ MAX_FULLSCREEN_EXITS = 3       # left_fullscreen: more full-screen exits than th
 MAX_OUTSIDE_FULLSCREEN_S = 60  #   ... or more seconds outside full screen than this
 MAX_HIDDEN_S = 30              # tab_hidden: more seconds with the tab hidden DURING THE TASKS than this
 MAX_BELIEVED_COUNTS = 2        # doubted_reward: believed_performance_counts (1-5) at or below this
+MIN_ATTENTION_ACCURACY = 0.75  # failed_attention: image attention checks correct / asked below this
+                               #   (chance = 0.5; 9 of 12; keep equal to CONFIG.IMAGES.ATTENTION_CHECK.PASS_ACCURACY)
 
 # Planned number of images per person, used ONLY when a file has no preload_start
 # event (quit files have no events); otherwise the number the browser picked at
@@ -220,9 +224,10 @@ CONTRASTS = {  # name: (earlier, later); change = later - earlier
     "recovery": ("post_stress", "post_recovery"),
     "net": ("baseline", "post_recovery"),
 }
-VAS_TIMEPOINTS = ["pre_mist", "post_mist", "pre_images", "post_recovery"]
+VAS_TIMEPOINTS = ["baseline", "pre_mist", "post_mist", "pre_images", "post_recovery"]
 VAS_ITEMS = ["stressed", "tense", "calm"]   # composite = mean(stressed, tense, 100 - calm)
 VAS_CONTRASTS = {  # column vas_<name>_change = later - earlier (same names as the browser summary)
+    "first_task": ("baseline", "pre_mist"),       # the first (baseline) Stroop run
     "stress": ("pre_mist", "post_mist"),          # the stressor
     "task": ("post_mist", "pre_images"),          # the post-stress Stroop
     "recovery": ("pre_images", "post_recovery"),  # images + blank screen
@@ -268,7 +273,7 @@ INCIDENT_TYPES = ["fullscreen_exit", "tab_hidden", "window_blur", "resize"]
 
 SECTIONS = ["participant", "session", "consent", "demographics", "mist_calibration", "integrity", "summary",
             "feedback"]
-TABLES = ["stroop_trials", "mist_trials", "vas", "image_trials", "events"]
+TABLES = ["stroop_trials", "mist_trials", "vas", "image_trials", "attention_checks", "events"]
 STATUSES = ["complete", "quit", "in_progress"]
 ATTEMPT_RE = re.compile(r"^(.*?)\s*\((\d+)\)$")   # "5f01...345(2)" -> ("5f01...345", 2)
 
@@ -665,6 +670,22 @@ def phase_metrics(df: pd.DataFrame, late_limit: float) -> dict:
 
 
 # ── Other per-participant tables ───────────────────────────────────────────
+def attention_table(ac: pd.DataFrame) -> pd.DataFrame:
+    """Image attention checks per participant (same rules as js/summary.js): checks that
+    were asked (not_asked empty); a timed-out check counts as wrong."""
+    if ac is None or ac.empty or "correct" not in ac:
+        return pd.DataFrame()
+    a = ac[_text(_col(ac, "not_asked")) == ""].copy()
+    a["correct"] = _num(a["correct"]).fillna(0)
+    a["timed_out"] = _num(_col(a, "timed_out")).fillna(0)
+    g = a.groupby("participant_id")
+    out = pd.DataFrame({"attention_n_checks": g.size(), "attention_n_correct": g.correct.sum(),
+                        "attention_n_timed_out": g.timed_out.sum()})
+    out["attention_accuracy"] = out.attention_n_correct / out.attention_n_checks
+    out["attention_pass"] = (out.attention_accuracy >= MIN_ATTENTION_ACCURACY).astype(int)
+    return out
+
+
 def vas_table(vas: pd.DataFrame) -> pd.DataFrame:
     if vas is None or vas.empty or "timepoint" not in vas or "measure" not in vas:
         return pd.DataFrame()
@@ -917,7 +938,8 @@ def participant_table(kept: list[Record], tabs: dict[str, pd.DataFrame],
 
     integ = integrity_table(kept)   # its by_step columns (<step>__<field>) only go to integrity.csv
     integ = integ[[c for c in integ.columns if "__" not in c]]
-    for extra in (vas_table(tabs["vas"]), mist_table(tabs["mist_trials"], sec["mist_calibration"]), integ):
+    for extra in (vas_table(tabs["vas"]), mist_table(tabs["mist_trials"], sec["mist_calibration"]), integ,
+                  attention_table(tabs["attention_checks"])):
         if len(extra):
             df = df.join(extra[[c for c in extra.columns if c not in df]], how="left")
     pids = list(df.index)
@@ -955,6 +977,7 @@ def add_flags(df: pd.DataFrame, has_images: bool = True) -> pd.DataFrame:
     if has_images:
         f["images_incomplete"] = _num(_col(df, "images_share_shown")) < MIN_IMAGES_SHOWN
         f["images_unfocused"] = _num(_col(df, "images_focus_lost_share")) > MAX_IMAGES_FOCUS_LOST
+        f["failed_attention"] = _num(_col(df, "attention_accuracy")) < MIN_ATTENTION_ACCURACY
     else:
         print("Note: no image_trials in the data - image block flags not checked")
     f["missing_phase"] = pd.concat([_num(_col(df, f"{p}_n_trials")).fillna(0) == 0 for p in PHASES],
@@ -984,7 +1007,7 @@ def check_against_summary(df: pd.DataFrame, summ: pd.DataFrame, out: Path | None
     """Compare the recomputed values with the browser's summary object (js/summary.js)."""
     if summ is None or summ.empty or not len(summ.columns):
         return
-    prefixes = tuple(f"{p}_" for p in PHASES + list(CONTRASTS)) + ("vas_", "mist_", "images_")
+    prefixes = tuple(f"{p}_" for p in PHASES + list(CONTRASTS)) + ("vas_", "mist_", "images_", "attention_")
     extra = {"fullscreen_exit_count", "tab_hidden_count", "window_blur_count", "time_outside_fullscreen_s",
              "time_hidden_s", "image_condition"}
     cols = [c for c in df.columns if c in summ.columns and (c.startswith(prefixes) or c in extra)]

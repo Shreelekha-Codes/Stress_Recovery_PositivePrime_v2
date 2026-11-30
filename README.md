@@ -24,6 +24,7 @@ of performance and self-reported stress?
 
 ```
 Welcome + Consent → Demographics → Setup (sound check, full screen) → "Before you start" (average-performance rule)
+  → VAS         (baseline)                                     ~20 s
   → Stroop      (baseline; instructions + practice)           ~4 min
   → VAS         (pre_mist)                                     ~20 s
   → MIST baseline (practice, self-paced, nothing at stake)     ~2 min   → sets the MIST time limit
@@ -31,7 +32,7 @@ Welcome + Consent → Demographics → Setup (sound check, full screen) → "Bef
   → VAS         (post_mist)
   → Stroop      (post_stress)                                  ~3 min
   → VAS         (pre_images)
-  → Images      (120 Positive Prime images × 2.5 s)            5 min
+  → Images      (120 Positive Prime images × 1.5 s, attention check every 10)   ~3.5 min
   → Blank screen (rest)                                         1 min
   → VAS         (post_recovery) + "How did the images make you feel?"
   → Stroop      (post_recovery)                                ~3 min
@@ -211,8 +212,19 @@ tense, 100 − calm). At `post_recovery` also "How did the images make you feel?
   the Prolific version are **not** in this copy.
 - Everyone gets the `positive_prime` condition (`IMAGES.ASSIGN_FROM` has only
   that one).
-- Each participant sees a fresh random 120 images of the set (2.5 s each,
-  no gap = 5 min); full-HD 16:9 images first.
+- Each participant sees a fresh random 120 images of the set
+  (`IMAGES.IMAGE_DURATION` each, currently 1.5 s = 3 min, no gap); full-HD
+  16:9 images first. The intro screen asks them to **pay attention to all
+  the images shown**.
+- **Attention checks** (`IMAGES.ATTENTION_CHECK` in [js/config.js](js/config.js)):
+  after every 10 images the slideshow pauses and two pictures appear side
+  by side, one from the last 10 and one from the set that this person was
+  never shown: "Which of these two pictures did you just see?" (← / →).
+  12 checks, chance 50 %; `attention_pass` = at least 9 of 12 correct.
+  `analyze.py` flags `failed_attention` (an excluding flag with `--exclude`;
+  threshold `MIN_ATTENTION_ACCURACY`). Data: `data.attention_checks`
+  ([docs/DATA_FORMAT.md](docs/DATA_FORMAT.md)). Wording: `IMAGES.CHECK_*` in
+  [js/texts.js](js/texts.js).
 - **To change the images:**
   1. put the images in `images/positive_prime/1280/` + `1920/` (same file
      names in both); list files to never show in

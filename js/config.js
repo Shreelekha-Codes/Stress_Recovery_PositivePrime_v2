@@ -35,7 +35,7 @@ window.CONFIG = {
   },
 
   // Shown in the information sheet and when an upload fails.
-  RESEARCHER_CONTACT: "Dr Avinash Singh, Univeristy of Technology Sydney ",
+  RESEARCHER_CONTACT: "Dr Avinash Singh, University of Technology Sydney (Avinash.Singh@uts.edu.au)",
 
   // ── Hosting: our own subdomain ─────────────────────────
   // Participants open the study address directly:
@@ -73,6 +73,7 @@ window.CONFIG = {
     "demographics",
     "setup",
     "intro",
+    "vas:baseline",
     "stroop:baseline",
     "vas:pre_mist",
     "mist_baseline",
@@ -178,6 +179,18 @@ window.CONFIG = {
     TIER: "auto",              // two-size sets: "auto" | "1280" | "1920"
     PRELOAD_TIMEOUT: 120000,   // max wait for the images before the block
     LOAD_RETRIES: 3,
+
+    // Attention check during the images: after every EVERY images the slideshow
+    // pauses and two pictures appear side by side, one from the last EVERY
+    // images and one from the set that this participant was not shown.
+    // "Which of these two pictures did you just see?"  ← LEFT / → RIGHT.
+    // Chance = 50 %. Recorded in data.attention_checks; summary: attention_*.
+    ATTENTION_CHECK: {
+      ENABLED: true,
+      EVERY: 10,                 // 120 images / 10 = 12 checks (one after the last image too)
+      MAX_RESPONSE_S: 30,        // hidden safety cap (someone who walks away); not shown, not a speed test
+      PASS_ACCURACY: 0.75,       // attention_pass = 1 if correct / checks >= this (9 of 12)
+    },
   },
 
   // ── Rest after the images ─────────────────────────────────────────────
@@ -204,5 +217,6 @@ window.CONFIG = {
   c.MIST_BASELINE.MIN_CORRECT = 2;
   c.MIST.N_EXP_TRIALS = 5;
   c.IMAGES.N_IMAGES = 6;
+  c.IMAGES.ATTENTION_CHECK.EVERY = 3;   // 2 checks, so quick runs still show the check
   c.REST.DURATION = 5000;
 })();

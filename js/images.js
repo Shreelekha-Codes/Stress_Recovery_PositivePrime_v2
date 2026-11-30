@@ -10,7 +10,10 @@
  *   changing any image folder.
  *
  *   Instructions → N_IMAGES images × IMAGE_DURATION, back to back (no gap).
- *   Default: 120 × 2.5 s = 5 min, a fresh random draw per participant.
+ *   Default: 120 × 1.5 s = 3 min, a fresh random draw per participant.
+ *   Attention check (CONFIG.IMAGES.ATTENTION_CHECK) after every EVERY images:
+ *   one picture from the last window + one never-shown picture of the set,
+ *   "which did you just see?" ← / → (attentionCheck() below).
  *
  * Selection: full-HD 16:9 images ("wide" + "hd" in the manifest) first;
  * MIX_OTHER_FRACTION mixes in a share of other shapes; sets without such
@@ -41,7 +44,10 @@
   const C = () => CONFIG.IMAGES;
   const { el, stage, frame, now, sec, sleep } = Core;
 
-  const TRIGGERS = { phase_start_viewing: 50, image_onset: 51, image_offset: 52, task_end: 99 };
+  const TRIGGERS = { phase_start_viewing: 50, image_onset: 51, image_offset: 52,
+    attention_check_onset: 53, attention_check_response: 54, task_end: 99 };
+  const AC = () => C().ATTENTION_CHECK || {};
+  const checksOn = () => !!AC().ENABLED && (AC().EVERY | 0) > 0;
   const COND_KEY = "stress_recovery_positive_prime_condition_";
 
   // ── Condition ──────────────────────────────────────────────────────────
@@ -116,6 +122,7 @@
 
   // ── Selection + preload ────────────────────────────────────────────────
   let selection = null;   // [{file, ar, img, ok, replaced_from, attempts}]
+  let foils = [];         // attention check: unshown files of the set, one per check
   let loadPromise = null;
   let tier = null;
   let folder = null;
@@ -185,6 +192,12 @@
     tier = chooseTier();
     const { chosen, spares, nOther, repeated } = choose(C().N_IMAGES);
     selection = chosen.map((m) => ({ file: m.file, ar: m.ar, img: null, ok: false, replaced_from: "", attempts: 0 }));
+    // Attention-check foils: taken from the spares BEFORE any are used as
+    // replacements, so a foil is never an image this participant is shown.
+    // Spares list full-HD 16:9 images first, like the shown images.
+    const nChecks = checksOn() ? Math.floor(selection.length / (AC().EVERY | 0)) : 0;
+    foils = spares.splice(0, nChecks).map((m) => m.file);
+    foils.forEach((f) => { loadWithRetry(f); });   // warm the browser cache
     Preload.total = selection.length;
     Preload.done = 0;
     Core.Events.log("Image_Markers", 0, "preload_start",
@@ -320,6 +333,7 @@
     const restSentence = Core.fill(CONFIG.REST.SHOW_FIXATION ? T.REST_FIXATION : T.REST_BLANK, { REST_MIN: restMin });
     await Core.instructions(Core.fill(T.INTRO, {
       MIN: String(Math.max(1, Math.round((slots.length * D) / 60000))),
+      CHECK_SENTENCE: checksOn() ? T.CHECK_ON : T.CHECK_OFF,
       REST_SENTENCE: restSentence,
     }));
     Core.showStage();
@@ -346,9 +360,34 @@
     Core.Events.log("Image_Markers", TRIGGERS.phase_start_viewing, "phase_start_viewing", condition);
     let start = null;
     let prev = null;   // {row, onset} of the image currently on screen
+    const EVERY = AC().EVERY | 0;
+    let nCheck = 0;
+    let windowFrom = 0;   // index in `rows` where the current check window starts
+
+    // Attention check after image `i` (= number of images so far): end the
+    // image on screen at its planned time, ask, then restart the schedule so
+    // the next image follows 500 ms after the answer (pauses are not counted
+    // in planned_onset_s / onset_s).
+    const checkpoint = async (i) => {
+      if (start == null || Core.Skip.requested) return;
+      const ended = await presentAt(start + i * D, () => holder.replaceChildren(), frameMs);
+      if (prev) {
+        Core.Events.log("Image_Markers", TRIGGERS.image_offset, "image_offset", prev.row.image_file);
+        finishRow(prev, ended);
+        Core.Data.stream("image_trials", prev.row);
+        prev = null;
+      }
+      nCheck++;
+      await attentionCheck({ n: nCheck, afterImage: i, windowRows: rows.slice(windowFrom), foil: foils[nCheck - 1], phase });
+      windowFrom = rows.length;
+      Core.clearStage();
+      stage().appendChild(holder);
+      start = now() + 500 - i * D;
+    };
 
     for (let i = 0; i < slots.length; i++) {
       if (Core.Skip.requested) break;                         // debug: F2
+      if (checksOn() && i > 0 && i % EVERY === 0) await checkpoint(i);
       const slot = slots[i];
       prepare(i);
       const base = {
@@ -415,12 +454,95 @@
       Core.Events.log("Image_Markers", TRIGGERS.image_offset, "image_offset", prev.row.image_file);
       finishRow(prev, end);
       Core.Data.stream("image_trials", prev.row);
+      prev = null;
+    }
+    // A last check after the final image when it completes a window of EVERY.
+    if (checksOn() && slots.length % EVERY === 0 && rows.length > windowFrom && !Core.Skip.requested) {
+      nCheck++;
+      await attentionCheck({ n: nCheck, afterImage: slots.length, windowRows: rows.slice(windowFrom), foil: foils[nCheck - 1], phase });
     }
     Core.Events.log("Image_Markers", TRIGGERS.task_end, "task_end");
     Core.clearStage();
     loadPromise = null;   // shown images were released: another image step draws afresh
     selection = null;
     return rows;
+  }
+
+  /*
+   * One attention check: a picture from the last window (target) and an
+   * unshown picture of the set (foil), side by side in random order.
+   * "Which of these two pictures did you just see?"  ← LEFT / → RIGHT.
+   * No visible time limit; MAX_RESPONSE_S is a hidden cap (timed_out = 1).
+   * One row per check in data.attention_checks.
+   */
+  async function attentionCheck({ n, afterImage, windowRows, foil, phase }) {
+    const T = TEXTS.IMAGES;
+    const shownRows = windowRows.filter((r) => r.shown === 1);
+    const base = {
+      participant_id: Core.Data.pid, session: Core.Data.session, step: Core.step, phase,
+      image_condition: condition, check: n, after_image: afterImage,
+      window_first_image: windowRows.length ? windowRows[0].trial : "",
+      window_last_image: windowRows.length ? windowRows[windowRows.length - 1].trial : "",
+      window_n_shown: shownRows.length,
+    };
+    const skip = (reason) => {
+      const row = { ...base, target_file: "", target_trial: "", target_lag: "", foil_file: foil || "", target_side: "",
+        response: "", correct: "", rt: "", timed_out: "", focus_lost: "", fullscreen: Number(Core.isFullscreen()),
+        not_asked: reason, timestamp: Core.iso() };
+      Core.Data.stream("attention_checks", row);
+      Core.Events.log("Image_Markers", 0, "attention_check_not_asked", JSON.stringify({ check: n, reason }));
+      return row;
+    };
+    if (!shownRows.length) return skip("no_image_shown");
+    if (!foil) return skip("no_foil_available");
+
+    const target = Core.choice(shownRows);
+    const [tImg, fImg] = await Promise.all([loadWithRetry(target.image_file), loadWithRetry(foil)]).then((r) => r.map((x) => x.img));
+    if (!tImg || !fImg) return skip("image_load_failed");
+    const targetSide = Math.random() < 0.5 ? "left" : "right";
+    const [leftImg, rightImg] = targetSide === "left" ? [tImg, fImg] : [fImg, tImg];
+
+    Core.clearStage();
+    Core.Quality.resetTrial();
+    const box = el("div", "attn-check", null, stage());
+    el("p", "attn-question", T.CHECK_QUESTION, box);
+    const pair = el("div", "attn-pair", null, box);
+    for (const [img, cap] of [[leftImg, "←"], [rightImg, "→"]]) {
+      const fig = el("figure", null, null, pair);
+      img.className = "";
+      img.alt = "";
+      fig.appendChild(img);
+      el("figcaption", null, cap, fig);
+    }
+    el("p", "attn-keys", T.CHECK_KEYS, box);
+    const onset = await frame();
+    Core.Events.log("Image_Markers", TRIGGERS.attention_check_onset, "attention_check_onset",
+      JSON.stringify({ check: n, target: target.image_file, foil, target_side: targetSide }));
+
+    const maxS = Number(AC().MAX_RESPONSE_S) || 30;
+    const r = await Core.waitForKey(["left", "right"], { timeout: maxS * 1000, onset });
+    const correct = r.key ? Number(r.key === targetSide) : "";
+    Core.Events.log("Image_Markers", TRIGGERS.attention_check_response, "attention_check_response",
+      JSON.stringify({ check: n, response: r.key || "", correct }));
+    const row = {
+      ...base,
+      target_file: target.image_file,
+      target_trial: target.trial,
+      target_lag: afterImage - target.trial,       // 0 = the last image before the check
+      foil_file: foil,
+      target_side: targetSide,
+      response: r.key || "",
+      correct,
+      rt: r.rt != null ? Math.round(r.rt * 1000) / 1000 : "",
+      timed_out: Number(!!r.timedOut && !r.skipped),
+      focus_lost: Number(Core.Quality.trialFlags.focusLost),
+      fullscreen: Number(Core.isFullscreen()),
+      not_asked: "",
+      timestamp: Core.iso(),
+    };
+    Core.Data.stream("attention_checks", row);
+    Core.clearStage();
+    return row;
   }
 
   function finishRow(prev, offset) {

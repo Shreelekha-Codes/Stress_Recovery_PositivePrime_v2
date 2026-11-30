@@ -3,7 +3,8 @@
  * order. Default:
  *
  *   consent → demographics → setup (sound check, full screen) → intro
- *   → stroop:baseline         (first Stroop run: instructions + practice)
+ *   → vas:baseline
+ *   → stroop:baseline        (first Stroop run: instructions + practice)
  *   → vas:pre_mist
  *   → mist_baseline           (practice, nothing at stake → sets the MIST time limit)
  *   → mist                    (stressor)

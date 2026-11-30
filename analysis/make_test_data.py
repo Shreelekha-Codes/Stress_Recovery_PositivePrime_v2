@@ -61,7 +61,7 @@ PROFILES = {
 }
 
 COLOURS = ["red", "green", "blue", "yellow"]
-FLOW = ["consent", "demographics", "setup", "intro", "stroop:baseline", "vas:pre_mist", "mist_baseline", "mist",
+FLOW = ["consent", "demographics", "setup", "intro", "vas:baseline", "stroop:baseline", "vas:pre_mist", "mist_baseline", "mist",
         "vas:post_mist", "stroop:post_stress", "vas:pre_images", "images", "blank", "vas:post_recovery",
         "stroop:post_recovery", "feedback"]
 TASK_STEPS = {"stroop:baseline", "mist_baseline", "mist", "stroop:post_stress", "images", "blank",
@@ -501,12 +501,13 @@ def summary_of(doc: dict) -> dict:
 
     vas = d.get("vas", [])
     comp = {}
-    for tp in ["pre_mist", "post_mist", "pre_images", "post_recovery"]:
+    for tp in ["baseline", "pre_mist", "post_mist", "pre_images", "post_recovery"]:
         get = lambda m: next((r["rating"] for r in vas if r["timepoint"] == tp and r["measure"] == m), "")
         s, t, c = get("stressed"), get("tense"), get("calm")
         comp[tp] = "" if "" in (s, t, c) else r4((s + t + (100 - c)) / 3)
         out.update({f"vas_{tp}_stressed": s, f"vas_{tp}_tense": t, f"vas_{tp}_calm": c, f"vas_{tp}_composite": comp[tp]})
     dif = lambda b, a: "" if comp[a] == "" or comp[b] == "" else r4(comp[b] - comp[a])
+    out["vas_first_task_change"] = dif("pre_mist", "baseline")
     out["vas_stress_change"] = dif("post_mist", "pre_mist")
     out["vas_task_change"] = dif("pre_images", "post_mist")
     out["vas_recovery_change"] = dif("post_recovery", "pre_images")
@@ -620,7 +621,7 @@ def profile(rng: random.Random, cond: str, overrides: dict | None = None) -> dic
     pre = rng.uniform(15, 35)
     p = {"rt": rng.uniform(0.62, 0.82), "stress_rt": rng.gauss(0.05, 0.03), "recovery_rt": rng.gauss(rec_rt, 0.025),
          "err": rng.uniform(0.02, 0.06), "recovery_err": -0.02 if rec_rt < -0.03 else 0.0,
-         "vas": {"pre_mist": pre, "post_mist": pre + rng.uniform(20, 40), "pre_images": pre + rng.uniform(15, 30),
+         "vas": {"baseline": pre - rng.uniform(0, 5), "pre_mist": pre, "post_mist": pre + rng.uniform(20, 40), "pre_images": pre + rng.uniform(15, 30),
                  "post_recovery": post_vas + rng.gauss(0, 6)},
          "image_feeling": feel, "mist_rt": rng.uniform(3.0, 4.5), "frame_ms": rng.choice([16.67, 16.67, 6.94, 8.33]),
          "late_share": 0.01, "effort": str(rng.choice([4, 4, 5])), "believed_performance_counts": str(rng.choice([3, 4, 5])),

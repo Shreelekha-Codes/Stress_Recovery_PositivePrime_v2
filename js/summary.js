@@ -12,7 +12,8 @@
  * Rules: test (non-practice) trials only. RT measures use correct trials with
  * rt ≥ 0.2 s. accuracy = correct / responded; accuracy_all = correct / all.
  *
- * VAS timepoints: pre_mist, post_mist, pre_images, post_recovery.
+ * VAS timepoints: baseline, pre_mist, post_mist, pre_images, post_recovery.
+ *   vas_first_task_change = pre_mist    − baseline     (first Stroop run)
  *   vas_stress_change   = post_mist     − pre_mist     (stressor)
  *   vas_task_change     = pre_images    − post_mist    (second Stroop run)
  *   vas_recovery_change = post_recovery − pre_images   (images + rest)
@@ -23,8 +24,9 @@
   const MIN_RT = 0.2;
   const PHASES = ["baseline", "post_stress", "post_recovery"];
   const CHANGES = [["stress", "post_stress", "baseline"], ["recovery", "post_recovery", "post_stress"], ["net", "post_recovery", "baseline"]];
-  const VAS_TIMEPOINTS = ["pre_mist", "post_mist", "pre_images", "post_recovery"];
+  const VAS_TIMEPOINTS = ["baseline", "pre_mist", "post_mist", "pre_images", "post_recovery"];
   const VAS_CHANGES = [
+    ["vas_first_task_change", "pre_mist", "baseline"],
     ["vas_stress_change", "post_mist", "pre_mist"],
     ["vas_task_change", "pre_images", "post_mist"],
     ["vas_recovery_change", "post_recovery", "pre_images"],
@@ -157,6 +159,17 @@
     out.images_n_focus_lost = all.filter((r) => r.focus_lost === 1).length;
     const lastShown = imgs.filter((r) => typeof r.offset_time === "number").pop();
     out.images_total_s = imgs.length && lastShown ? r4(lastShown.offset_time - imgs[0].trial_onset_time) : "";
+
+    // Attention checks during the images (chance = 50 %). Accuracy is over the
+    // checks that were asked; a timed-out check counts as wrong.
+    const ac = (T.attention_checks || []).filter((r) => !r.not_asked);
+    const acCorrect = ac.filter((r) => r.correct === 1).length;
+    const passAt = (CONFIG.IMAGES.ATTENTION_CHECK || {}).PASS_ACCURACY;
+    out.attention_n_checks = ac.length;
+    out.attention_n_correct = acCorrect;
+    out.attention_n_timed_out = ac.filter((r) => r.timed_out === 1).length;
+    out.attention_accuracy = ac.length ? r4(acCorrect / ac.length) : "";
+    out.attention_pass = ac.length && passAt != null ? Number(acCorrect / ac.length >= passAt) : "";
 
     // Browser integrity (whole session)
     const I = Core.Integrity.report();

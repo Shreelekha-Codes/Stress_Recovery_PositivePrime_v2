@@ -19,7 +19,8 @@
  *    VAS_INTRO ............ before the first "how do you feel" rating
  *    MIST_BASELINE.* ...... arithmetic PRACTICE block (nothing at stake)
  *    MIST.* ............... arithmetic test (stressor: average rule, score scaled, reward)
- *    IMAGES.INTRO ......... before the images
+ *    IMAGES.INTRO ......... before the images ("please pay attention …")
+ *    IMAGES.CHECK_* ....... attention-check screen during the images
  *    DEBRIEF_HTML ......... last page                                    ← EDIT ME (ethics)
  *  Demographic and feedback QUESTIONS are in js/forms.js.
  */
@@ -36,6 +37,17 @@ window.TEXTS = {
     <p>Thank you for your interest. This study looks at how a brief period of
     stress, and viewing a series of images afterwards, affect attention and
     how you feel.</p>
+    <h3>Who is running this study</h3>
+    <p>This study is a collaboration between research laboratories at the
+    <strong>University of Technology Sydney</strong> and <strong>Newcastle University</strong>,
+    together with <strong>Positive Prime</strong>. The research team is:</p>
+    <ul>
+      <li>Dr Avinash Singh</li>
+      <li>Dr Ami Eidels</li>
+      <li>Dr Jay Raman</li>
+      <li>Kim Serafini, founder of Positive Prime</li>
+    </ul>
+    <p>Contact: {CONTACT}.</p>
     <h3>What you will do (about 35–40 minutes)</h3>
     <ol>
       <li>A few questions about you (age, vision, sleep, medication, etc.).</li>
@@ -45,7 +57,8 @@ window.TEXTS = {
       <li>A mental-arithmetic task: first a short practice at your own pace, then a
           timed test with background noise (about 8 minutes in total).
           The test is <strong>designed to be difficult</strong> and may feel stressful.</li>
-      <li>About 5 minutes of looking at a series of pictures, then 1 minute of rest.</li>
+      <li>A few minutes of looking at a series of pictures, with a few short questions
+          about which pictures you saw, then 1 minute of rest.</li>
       <li>A few feedback questions.</li>
     </ol>
     <p><strong>Please note:</strong> your performance on the tasks needs to be in the
@@ -234,8 +247,10 @@ Press SPACE to continue.`,
   IMAGES: {
     INTRO: `You will now view a series of images.
 
-Simply look at each image as it appears.
-This takes about {MIN} minutes. You do not need to press any keys.
+Please pay attention to all the images shown.
+Simply look at each image as it appears. This takes about {MIN} minutes.
+
+{CHECK_SENTENCE}
 
 {REST_SENTENCE}
 
@@ -246,6 +261,12 @@ Please keep looking at the screen and relax.`,
     REST_FIXATION: `After the images, a cross ( + ) will appear in the middle of the screen
 for about {REST_MIN} minute(s). Please keep looking at it and relax.`,
     LOADING: "Loading images… {DONE} / {TOTAL}\n\nPlease wait.",
+    // {CHECK_SENTENCE} in INTRO: CHECK_ON if CONFIG.IMAGES.ATTENTION_CHECK.ENABLED, else CHECK_OFF.
+    CHECK_ON: `Every now and then the pictures will pause to make sure you are paying attention.`,
+    CHECK_OFF: `You do not need to press any keys.`,
+    // The attention-check screen (two pictures side by side).
+    CHECK_QUESTION: "Which of these two pictures did you just see?",
+    CHECK_KEYS: "← LEFT for the left picture          → RIGHT for the right picture",
   },
 
   // ── Debrief (last page; HTML) ── EDIT ME ──────────────────────────────

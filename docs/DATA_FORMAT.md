@@ -186,7 +186,7 @@ incongruent = it names another colour (correct answer **mismatch**).
 `onset_frame_ms`, `focus_lost`, `fullscreen`.
 
 ### `vas`
-`timepoint` (`pre_mist` / `post_mist` / `pre_images` / `post_recovery`),
+`timepoint` (`baseline` / `pre_mist` / `post_mist` / `pre_images` / `post_recovery`),
 `measure` (`stressed` / `tense` / `calm`; plus `image_feeling` at
 `post_recovery`: 0 = positive, 50 = neutral, 100 = negative),
 `reverse_scored` (`"True"` for calm), `rating` (0–100), `rt`, `timestamp`.
@@ -199,6 +199,24 @@ Stress composite = mean(stressed, tense, 100 − calm).
 `screen_aspect`, `planned_onset_s`, `shown` (0 = skipped because the tab was
 hidden for its whole slot), `onset_s`, `onset_error_ms`, `trial_onset_time`,
 `onset_frame_ms`, `offset_time`, `duration_ms`, `focus_lost`, `fullscreen`.
+`planned_onset_s` and `onset_s` leave out the attention-check pauses (the
+schedule restarts 500 ms after each answer); `trial_onset_time` and
+`offset_time` are page-clock times and include them.
+
+### `attention_checks` (one row per check during the images)
+After every `CONFIG.IMAGES.ATTENTION_CHECK.EVERY` images (default 10, so 12
+checks), two pictures side by side: one from the last window of images
+(target) and one from the set that this participant was never shown (foil).
+"Which of these two pictures did you just see?" ← LEFT / → RIGHT; chance = 50 %.
+`phase`, `image_condition`, `check` (1, 2, …), `after_image` (images shown
+so far), `window_first_image` / `window_last_image` (trial numbers of the
+window), `window_n_shown`, `target_file`, `target_trial`, `target_lag`
+(`after_image − target_trial`; 0 = the last image before the check),
+`foil_file`, `target_side` (`left` / `right`), `response` (`left` / `right`
+/ `""`), `correct` (1 / 0 / `""`), `rt` (s), `timed_out` (1 if no key within
+the hidden `MAX_RESPONSE_S`), `focus_lost`, `fullscreen`, `not_asked`
+(`""`, or why the check was skipped: `no_image_shown` / `no_foil_available`
+/ `image_load_failed`), `timestamp`.
 
 ### `events` (marker log, same codes as the lab LSL triggers)
 `phase`, `stream`, `code`, `label`, `time` (s since page load), `wall_time`,
@@ -209,7 +227,7 @@ hidden for its whole slot), `onset_s`, `onset_error_ms`, `trial_onset_time`,
 | `Stroop_Markers` | 13 block_start, 14 practice_block_start, 1 fixation, 74 word_congruent, 75 word_incongruent, 41 response_correct, 42 response_incorrect, 43 response_timeout, 9 block_end; 0 order_constraints_relaxed |
 | `MIST_Markers` | 21 block_start_baseline, 20 block_start_exp, 1 trial_onset, 2 response, 3 feedback_onset, 9 block_end; 0 white_noise_start / white_noise_stop / time_limit_set |
 | `VAS_Markers` | 60 vas_onset, 61 vas_response (`detail` = measure) |
-| `Image_Markers` | 50 phase_start_viewing, 51 image_onset, 52 image_offset, 99 task_end; 0 preload_start / preload_done / image_load_failed / image_skipped_hidden / images_incomplete / no_images_available |
+| `Image_Markers` | 50 phase_start_viewing, 51 image_onset, 52 image_offset, 53 attention_check_onset, 54 attention_check_response (`detail` = JSON), 99 task_end; 0 attention_check_not_asked / preload_start / preload_done / image_load_failed / image_skipped_hidden / images_incomplete / no_images_available |
 | `Rest_Markers` | 80 rest_start, 81 rest_end |
 | `Session` | 0 step_start / step_end (`detail` = step), tasks_start, instructions (`detail` = {screen, shown_s}), error |
 | `Browser` | 0 tab_hidden / tab_visible, window_blur / window_focus, fullscreen_enter / fullscreen_exit (`detail` = `by_study` when the study itself leaves full screen before the feedback form; not counted), fullscreen_prompt / fullscreen_prompt_closed (`detail` = seconds waited) |
@@ -232,15 +250,21 @@ hidden for its whole slot), `onset_s`, `onset_error_ms`, `trial_onset_time`,
   mist_time_limit_source`.
 - MIST stressor (experimental block): `mist_n_trials, mist_accuracy,
   mist_n_timeouts, mist_mean_rt_correct, mist_final_time_limit`.
-- VAS: `vas_<timepoint>_<stressed|tense|calm|composite>` for `pre_mist,
-  post_mist, pre_images, post_recovery`; `vas_stress_change` (post_mist −
+- VAS: `vas_<timepoint>_<stressed|tense|calm|composite>` for `baseline,
+  pre_mist, post_mist, pre_images, post_recovery`; `vas_first_task_change`
+  (pre_mist − baseline), `vas_stress_change` (post_mist −
   pre_mist), `vas_task_change` (pre_images − post_mist),
   `vas_recovery_change` (post_recovery − pre_images), `vas_net_change`
   (post_recovery − pre_mist), `vas_image_feeling`.
 - Images: `image_condition, images_n_planned, images_n_shown,
   images_n_skipped_hidden, images_n_replaced, images_tier, images_n_cover,
   images_n_contain_blur, images_mean_duration_ms,
-  images_max_abs_onset_error_ms, images_n_focus_lost, images_total_s`.
+  images_max_abs_onset_error_ms, images_n_focus_lost, images_total_s`
+  (`images_total_s` includes the attention-check pauses).
+- Attention checks (asked checks only; a timed-out check counts as wrong):
+  `attention_n_checks, attention_n_correct, attention_n_timed_out,
+  attention_accuracy, attention_pass` (1 if accuracy ≥
+  `ATTENTION_CHECK.PASS_ACCURACY`, default 0.75 = 9 of 12).
 - Integrity: `fullscreen_exit_count, tab_hidden_count, window_blur_count,
   time_outside_fullscreen_s, time_hidden_s`.
 - `participant_id, prolific_pid, quick_mode, debug_mode`.
@@ -254,7 +278,7 @@ Set in `CONFIG.FLOW` (`js/config.js`). Default order:
 
 ```
 consent → demographics → setup → intro
-→ stroop:baseline → vas:pre_mist → mist_baseline → mist → vas:post_mist
+→ vas:baseline → stroop:baseline → vas:pre_mist → mist_baseline → mist → vas:post_mist
 → stroop:post_stress → vas:pre_images → images → blank → vas:post_recovery
 → stroop:post_recovery → feedback
 ```
