@@ -28,7 +28,7 @@ window.CONFIG = {
   // Leave "" to run without uploading: the last screen then offers the file
   // as a download (handy for piloting).
   DATA: {
-    UPLOAD_URL: "",                  // ← EDIT ME before going live
+    UPLOAD_URL: "https://stress-recovery-receiver-am-g7gjamadhefsgmhe.australiaeast-01.azurewebsites.net/api/save?code=W5u0hrBPRmMR0G8qsoEs21EX57zNTdSF3ltZOp9c-qhoAzFui1dqmg==",                  // ← EDIT ME before going live
     UPLOAD_PROGRESS: true,           // also save a snapshot after every step (keeps data of drop-outs)
     UPLOAD_TIMEOUT_MS: 30000,        // one upload attempt
     FINAL_UPLOAD_DEADLINE_MS: 120000, // max time on the "Saving…" screen at the end (slow connections)
