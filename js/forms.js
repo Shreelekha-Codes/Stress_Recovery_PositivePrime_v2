@@ -117,20 +117,32 @@
       const info = el("div", "info", null, c);
       info.innerHTML = Core.fill(TEXTS.INFO_HTML, { CONTACT: CONFIG.RESEARCHER_CONTACT });
       const form = el("form", null, null, c);
-      const items = [
-        ["age18", "I am 18 years or older."],
-        ["agree", "I have read the information above and agree to take part."],
-      ];
-      for (const [name, text] of items) {
+      const fill = (h) => Core.fill(h, { CONTACT: CONFIG.RESEARCHER_CONTACT });
+      const html = (h) => { el("div", "consent", null, form).innerHTML = fill(h); };
+      const heading = (s) => el("p", "consent-q", s, form);
+      const tick = (it) => {
         const l = el("label", "check", null, form);
         const i = el("input", null, null, l);
-        Object.assign(i, { type: "checkbox", name, required: true });
-        l.appendChild(document.createTextNode(" " + text));
-      }
+        Object.assign(i, { type: "checkbox", name: it.name, required: !!it.required });
+        l.appendChild(document.createTextNode(" " + it.text));
+      };
+      html(TEXTS.CONSENT_HTML);
+      heading(TEXTS.CONSENT_RECORDED_INTRO);
+      TEXTS.CONSENT_RECORDED.forEach(tick);
+      html(TEXTS.CONSENT_MIDDLE_HTML);
+      heading(TEXTS.CONSENT_PUBLICATION_INTRO);
+      TEXTS.CONSENT_PUBLICATION.forEach(tick);
+      html(TEXTS.CONSENT_CLOSING_HTML);
+      TEXTS.CONSENT_FINAL.forEach(tick);
       submitButton(form, "I agree, continue");
       form.onsubmit = (e) => {
         e.preventDefault();
-        resolve({ consent_given: 1, consent_time: Core.iso() });
+        const ticked = (n) => (form.elements[n] && form.elements[n].checked ? 1 : 0);
+        resolve({
+          consent_given: 1,
+          consent_time: Core.iso(),
+          consent_future_research: ticked("pub_future_research"),
+        });
       };
       idBadge();
     });
