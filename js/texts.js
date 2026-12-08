@@ -30,7 +30,7 @@ window.TEXTS = {
   WELCOME_HTML: `
     <p><strong>Your time is precious, and we are grateful you are here.</strong></p>
     <p>We know how valuable your time is, and we would be honoured to have about
-    30 minutes of it. Thank you for giving it to us.</p>`,
+    30–40 minutes of it. Thank you for giving it to us.</p>`,
 
   // ── Information sheet + consent (first page; HTML) ── EDIT ME ─────────
   INFO_HTML: `
@@ -39,16 +39,16 @@ window.TEXTS = {
     how you feel.</p>
     <h3>Who is running this study</h3>
     <p>This study is a collaboration between research laboratories at the
-    <strong>University of Technology Sydney</strong> and <strong>Newcastle University</strong>,
-    together with <strong>Positive Prime</strong>. The research team is:</p>
+    <strong>University of Technology Sydney</strong> and <strong>University of Newcastle</strong>,
+    together with <strong>Positive Prime</strong>. The research is being conducted by:</p>
     <ul>
-      <li>Dr Avinash Singh</li>
-      <li>Dr Ami Eidels</li>
-      <li>Dr Jay Raman</li>
-      <li>Kim Serafini, founder of Positive Prime</li>
+      <li>Avinash Singh (avinash.singh@uts.edu.au)</li>
+      <li>Stanley Lam (stanleytszkin.lam@uts.edu.au)</li>
     </ul>
+    <p>of the University of Technology, Sydney. This research has been funded by
+    the Australian Research Council.</p>
     <p>Contact: {CONTACT}.</p>
-    <h3>What you will do (about 35–40 minutes)</h3>
+    <h3>What you will do (about 30–40 minutes)</h3>
     <ol>
       <li>A few questions about you (age, vision, sleep, medication, etc.).</li>
       <li>A short colour–word task where you press the left and right arrow keys
@@ -73,11 +73,84 @@ window.TEXTS = {
           The study runs in full screen, and leaving full screen or switching tabs is recorded.</li>
     </ul>
     <h3>Your data</h3>
-    <p>Your responses are stored under a random code, not your name. Taking part
-    is voluntary, and you can stop at any time by closing this window.
-    The data from an unfinished session may still be kept, unless you ask
-    {CONTACT} to delete it (quote the code shown at the end or in the
-    page corner).</p>`,
+    <p>The study does not collect your name or email address. Your data are
+    identified only by a participant code and are stored in secure storage that
+    only the research team can access. Taking part is voluntary, and you are free
+    to withdraw at any time, without affecting your relationship with the
+    researchers or the University of Technology Sydney, by closing this window.</p>`,
+
+  // ── Consent form (first page, under the information; EDIT ME) ─────────
+  // Same wording as the approved Consent Form (Word document). Shown as:
+  //   CONSENT_HTML        heading, intro and the "I understand…" statements
+  //   CONSENT_RECORDED    tick boxes under "I agree to the following being recorded"
+  //   CONSENT_PUBLICATION tick boxes under "I agree that the research data … may be published"
+  //   CONSENT_CLOSING_HTML  contact line and the ethics NOTE
+  // {CONTACT} is filled in from CONFIG.RESEARCHER_CONTACT.
+  CONSENT_HTML: `
+    <h2 class="consent-title">CONSENT FORM</h2>
+    <p class="consent-sub"><strong>[ETH22-6935] – Understanding the effect of Positive Prime on Brain Dynamics</strong></p>
+    <p>I agree to participate in the research project
+    <strong><em>Understanding the effect of Positive Prime on Brain Dynamics
+    (UTS HREC ETH22-6935)</em></strong> being conducted by Avinash Singh
+    (avinash.singh@uts.edu.au) and Stanley Lam (stanleytszkin.lam@uts.edu.au)
+    of the University of Technology, Sydney. This research has been funded by
+    the Australian Research Council.</p>
+    <p>I have read the 'Participant Information Sheet'.</p>
+    <p>I confirm I am 18 years old and above.</p>
+    <p>I understand the purposes, procedures and risks of the research as
+    described in the Participant Information Sheet.</p>
+    <p>I understand that the task is designed to be challenging and that
+    performance feedback will be provided.</p>
+    <p>I understand that some aspects of the study procedures will not be fully
+    explained until after participation.</p>
+    <p>I understand that I can contact the research team with any questions
+    before or after taking part.</p>
+    <p>I freely agree to participate in this research project as described and
+    understand that I am free to withdraw at any time without affecting my
+    relationship with the researchers or the University of Technology Sydney.</p>
+    <p>I understand that I give my consent by ticking the consent boxes on the
+    first page of the online study, and that no signature is required. I can
+    save or print the Participant Information Sheet and this form to keep.</p>`,
+
+  CONSENT_RECORDED_INTRO: "I agree to the following being recorded:",
+  CONSENT_RECORDED: [
+    { name: "rec_responses", required: true,
+      text: "My online responses (answers, response times and ratings)" },
+    { name: "rec_browser", required: true,
+      text: "My browser activity during the study (for example, leaving full screen or switching tabs)" },
+  ],
+
+  CONSENT_MIDDLE_HTML: `
+    <p>I agree to keep confidential all information including all conversations
+    and discussions, materials and methods provided to me by the UTS research team.</p>
+    <p>I understand that the study does not collect my name or email address,
+    that my data will be identified only by a participant code, and that my
+    data will be stored in secure storage that only the research team can access.</p>`,
+
+  CONSENT_PUBLICATION_INTRO: "I agree that the research data gathered from this project may be published in a form that:",
+  CONSENT_PUBLICATION: [
+    { name: "pub_no_identify", required: true,
+      text: "Does not identify me in any way" },
+    { name: "pub_future_research", required: false,
+      text: "May be used for future research purposes (optional)" },
+  ],
+
+  CONSENT_CLOSING_HTML: `
+    <p>I am aware that I can contact {CONTACT} if I have any concerns about the research.</p>
+    <p><strong>NOTE:</strong><br>
+    This study has been approved by the University of Technology Sydney Human
+    Research Ethics Committee [UTS HREC]. If you have any concerns or complaints
+    about any aspect of the conduct of this research, please contact the Ethics
+    Secretariat on ph.: 9514 9772 or email:
+    <a href="mailto:Research.Ethics@uts.edu.au">Research.Ethics@uts.edu.au</a>,
+    and quote the UTS HREC reference number. Any matter raised will be treated
+    confidentially, investigated and you will be informed of the outcome.</p>`,
+
+  // Final tick boxes (the participant's consent). All must be ticked to continue.
+  CONSENT_FINAL: [
+    { name: "age18", required: true, text: "I am 18 years or older." },
+    { name: "agree", required: true, text: "I have read the information and the consent form above and agree to take part." },
+  ],
 
   // ── First task screen (step "intro"): the average-performance rule ────
   TASK_INTRO: `BEFORE YOU START
