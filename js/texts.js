@@ -12,7 +12,8 @@
  *
  *  Where each text appears (in the order of the experiment):
  *    WELCOME_HTML ......... top of the first page ("your time is precious" thank-you)
- *    INFO_HTML ............ first page (information + consent)          ← EDIT ME (ethics)
+ *    INFO_HTML ............ page 1: Participant Information Sheet        ← EDIT ME (ethics)
+ *    CONSENT_* ............ page 2: Consent Form (separate page)        ← EDIT ME (ethics)
  *    TASK_INTRO ........... first task screen ("before you start": average-performance rule)
  *    STROOP.* ............. colour–word task (first run: GENERAL → PRACTICE → TEST_START;
  *                           later runs: RETURN)
@@ -32,54 +33,99 @@ window.TEXTS = {
     <p>We know how valuable your time is, and we would be honoured to have about
     30–40 minutes of it. Thank you for giving it to us.</p>`,
 
-  // ── Information sheet + consent (first page; HTML) ── EDIT ME ─────────
+  // ── Page 1: Participant Information Sheet (HTML) ── EDIT ME ─────────
   INFO_HTML: `
-    <p>Thank you for your interest. This study looks at how a brief period of
-    stress, and viewing a series of images afterwards, affect attention and
-    how you feel.</p>
-    <h3>Who is running this study</h3>
-    <p>This study is a collaboration between research laboratories at the
-    <strong>University of Technology Sydney</strong> and <strong>University of Newcastle</strong>,
-    together with <strong>Positive Prime</strong>. The research is being conducted by:</p>
+    <h2 class="consent-title">PARTICIPANT INFORMATION SHEET</h2>
+    <p class="consent-sub"><strong>[ETH22-6935] – Understanding the effect of Positive Prime on Brain Dynamics</strong></p>
+    <h3>Who is conducting this research?</h3>
+    <p>My name is Avinash Singh and I am an academic at UTS together with
+    Chin-Teng Lin from the Faculty of Engineering and Information Technology.</p>
+    <h3>What is the research about?</h3>
+    <p>This project aims to understand how Positive Prime (an audio-visual
+    presentation tool used to evoke emotions) impacts brain dynamics.</p>
+    <p>The Positive Prime tool is created by a company called Positive Prime Pty Ltd.
+    This company created the self-directed image presentation tool for mental wellbeing.</p>
+    <h3>Why have I been invited?</h3>
+    <p>You have shown interest in taking part in this study. To take part, you must
+    meet the following selection criteria:</p>
     <ul>
-      <li>Avinash Singh (avinash.singh@uts.edu.au)</li>
-      <li>Stanley Lam (stanleytszkin.lam@uts.edu.au)</li>
+      <li>Be 18 years or older;</li>
+      <li>Should not be currently taking any of the following medications:
+        <ul>
+          <li>Anesthesia medication/drug to block physical pain, e.g., used during medical procedures like surgery;</li>
+          <li>Pain management medication/drug to manage the subjective experience of pain (e.g., aspirin, ibuprofen, etc.);</li>
+          <li>Mental disorder medication/drug to control mental and emotional disorder (e.g., antidepressants);</li>
+          <li>Sleeping tablets;</li>
+          <li>Any sedatives;</li>
+          <li>Medications for epilepsy;</li>
+        </ul></li>
+      <li>Should have no prior history of drug and alcohol dependence, neurological, psychiatric or sleep disorders;</li>
+      <li>Have a sleep-wake pattern where you would typically rise by at least 9am each morning, for a duration of at least 6 hours sleep per night or longer;</li>
+      <li>Be a non-smoker; and</li>
+      <li>Be willing to refrain from alcoholic drinks and caffeinated products 24 hours before each session.</li>
     </ul>
-    <p>of the University of Technology, Sydney. This research has been funded by
-    the Australian Research Council.</p>
-    <p>Contact: {CONTACT}.</p>
-    <h3>What you will do (about 30–40 minutes)</h3>
+    <h3>What does my participation involve?</h3>
     <ol>
-      <li>A few questions about you (age, vision, sleep, medication, etc.).</li>
-      <li>A short colour–word task where you press the left and right arrow keys
-          (about 3 minutes). You will do this task three times.</li>
-      <li>Quick ratings of how you feel right now. These are repeated a few times.</li>
-      <li>A mental-arithmetic task: first a short practice at your own pace, then a
-          timed test with background noise (about 8 minutes in total).
-          The test is <strong>designed to be difficult</strong> and may feel stressful.</li>
-      <li>A few minutes of looking at a series of pictures, with a few short questions
-          about which pictures you saw, then 1 minute of rest.</li>
-      <li>A few feedback questions.</li>
+      <li>You will complete the study online, on your own laptop or desktop computer
+          (phones and tablets cannot be used), in a single session of about 30–40 minutes.</li>
+      <li>You will be asked some brief questions about yourself (for example your age,
+          gender, education, eyesight, and whether you take medication that affects mood or thinking).</li>
+      <li>You will be asked to perform timed mental arithmetic tasks and a colour–word
+          attention task, to look at a series of images on your screen, and to rate how
+          stressed, tense and calm you feel at several points. Background noise will play
+          during part of the arithmetic task, so you will need your computer’s sound on.
+          While viewing the images, you will sometimes be asked which of two pictures you
+          have just seen.</li>
+      <li>You will be assigned to view one of four sets of images.</li>
+      <li>The study records your answers, response times and ratings, and whether the study
+          window leaves full screen or loses focus (for example, if you switch to another
+          browser tab). It does not use your webcam or microphone, and it does not ask for
+          your name or email address.</li>
+      <li>About 30 people will take part in each image condition (about 120 people in total).</li>
     </ol>
-    <p><strong>Please note:</strong> your performance on the tasks needs to be in the
-    <strong>average range</strong> (or better) for your data to be selected for the results.
-    Please stay focused throughout.</p>
-    <h3>What you need</h3>
-    <ul>
-      <li>A <strong>laptop or desktop computer with a physical keyboard</strong> (phones and tablets will not work).</li>
-      <li>A quiet place where you will not be interrupted for 40 minutes.</li>
-      <li>Sound switched on at a comfortable level (headphones are best).</li>
-      <li>Please close other tabs, silence your phone, and do not switch windows or tabs during the tasks.
-          The study runs in full screen, and leaving full screen or switching tabs is recorded.</li>
-    </ul>
-    <h3>Your data</h3>
-    <p>The study does not collect your name or email address. Your data are
-    identified only by a participant code and are stored in secure storage that
-    only the research team can access. Taking part is voluntary, and you are free
-    to withdraw at any time, without affecting your relationship with the
-    researchers or the University of Technology Sydney, by closing this window.</p>`,
+    <h3>Are there any risks/inconvenience?</h3>
+    <p>Yes, there are some risks/inconveniences. Participants may encounter physical
+    fatigue in the experiment.</p>
+    <p>The arithmetic task is designed to be challenging, and you may feel brief, mild
+    stress or frustration, which usually passes quickly. You may also feel some tiredness
+    or eye strain from looking at the screen. You can stop at any time by closing the
+    browser window.</p>
+    <h3>Do I have to take part in this research project?</h3>
+    <p>Participation in this study is completely voluntary. It is completely up to you
+    whether you decide to take part. If you decide not to participate, or to withdraw
+    from the study at any time, it will not affect your relationship with the researchers
+    or the University of Technology Sydney. Participation or non-participation will have
+    no bearing on student course progression or assessment.</p>
+    <h3>What if I withdraw from this research project?</h3>
+    <p>If you wish to withdraw from the study once it has started, you can do so at any
+    time without having to give a reason, by closing the browser window, or by contacting
+    the researcher.</p>
+    <p>If you withdraw from the study, we will not collect additional personal information
+    from you.</p>
+    <h3>What will happen to information about me?</h3>
+    <p>By signing the consent form, you consent to the research team collecting behavioural
+    data and personal information about you for the research project. All this information
+    will be treated confidentially with only the researchers listed having access to saved
+    data, which will be kept on a university-hosted data server. Your information will only
+    be used for the purpose of this research project, and it will only be disclosed with your
+    permission, except as required by law.</p>
+    <p>We plan to publish the results derived from collected behavioural data to reputed
+    journals (e.g., Frontiers of Neuroscience) to advance scientific knowledge, which will be
+    in a form that does not identify you by name.</p>
+    <h3>What if I have any queries or concerns?</h3>
+    <p>If you have concerns about the research, please feel free to contact us. Contact details are as follows:</p>
+    <p><strong>Chief Investigator:</strong><br>
+    Dr. Avinash Singh at <a href="mailto:avinash.singh@uts.edu.au">avinash.singh@uts.edu.au</a> or also at +61-412-358-347.<br>
+    Prof. Chin-Teng Lin at <a href="mailto:chin-teng.lin@uts.edu.au">chin-teng.lin@uts.edu.au</a> or +61-439-071-643</p>
+    <p><strong>NOTE:</strong><br>
+    This study has been approved by the University of Technology Sydney Human Research Ethics
+    Committee [UTS HREC]. If you have any concerns or complaints about any aspect of the conduct
+    of this research, please contact the Ethics Secretariat on ph.: 9514 9772 or email:
+    <a href="mailto:Research.Ethics@uts.edu.au">Research.Ethics@uts.edu.au</a>, and quote the UTS HREC
+    reference number. Any matter raised will be treated confidentially, investigated and you will be
+    informed of the outcome.</p>`,
 
-  // ── Consent form (first page, under the information; EDIT ME) ─────────
+  // ── Page 2: Consent Form (its own page, after the information sheet; EDIT ME) ─────────
   // Same wording as the approved Consent Form (Word document). Shown as:
   //   CONSENT_HTML        heading, intro and the "I understand…" statements
   //   CONSENT_RECORDED    tick boxes under "I agree to the following being recorded"
